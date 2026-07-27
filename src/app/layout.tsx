@@ -88,6 +88,15 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
+      // Google Translate rewrites text nodes directly in the DOM,
+      // outside of React's control. When React later tries to commit
+      // its own updates to those same nodes, the real DOM no longer
+      // matches what React expects and it throws
+      // `NotFoundError: Failed to execute 'removeChild' on 'Node'`,
+      // crashing the page to the nearest error boundary. `translate="no"`
+      // + the `notranslate` meta tag below opt the whole app out of
+      // Chrome's auto-translate so this class of crash can't happen.
+      translate="no"
       data-theme={DEFAULT_THEME}
       data-mode={DEFAULT_MODE}
       className={`${inter.variable} h-full antialiased`}
@@ -101,6 +110,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <meta name="google" content="notranslate" />
         <Script
           id="theme-boot"
           strategy="beforeInteractive"
