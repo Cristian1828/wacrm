@@ -119,12 +119,47 @@ function MediaImage({ url, alt }: { url: string; alt: string }) {
   );
 }
 
+/**
+ * WhatsApp's own formatting marks (*bold*, _italic_, ~strikethrough~) are
+ * plain characters in the message text — WhatsApp's client renders them,
+ * we don't get real bold/italic for free. Without this, every formatted
+ * message shows the literal asterisks/underscores instead of styled text,
+ * even though the customer's phone renders it correctly.
+ */
+function WhatsAppFormattedText({ text }: { text: string | null | undefined }) {
+  if (!text) return null;
+  const regex = /(\*[^*\n]+\*|_[^_\n]+_|~[^~\n]+~)/g;
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    const inner = token.slice(1, -1);
+    if (token.startsWith("*")) {
+      parts.push(<strong key={key++}>{inner}</strong>);
+    } else if (token.startsWith("_")) {
+      parts.push(<em key={key++}>{inner}</em>);
+    } else {
+      parts.push(<s key={key++}>{inner}</s>);
+    }
+    lastIndex = match.index + token.length;
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return <>{parts}</>;
+}
+
 function MessageContent({ message, t }: { message: Message, t: ReturnType<typeof useTranslations> }) {
   switch (message.content_type) {
     case "text":
       return (
         <p className="whitespace-pre-wrap break-words text-sm">
-          {message.content_text}
+          <WhatsAppFormattedText text={message.content_text} />
         </p>
       );
 
@@ -138,7 +173,7 @@ function MessageContent({ message, t }: { message: Message, t: ReturnType<typeof
           )}
           {message.content_text && (
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">
-              {message.content_text}
+              <WhatsAppFormattedText text={message.content_text} />
             </p>
           )}
         </div>
@@ -158,7 +193,7 @@ function MessageContent({ message, t }: { message: Message, t: ReturnType<typeof
           )}
           {message.content_text && (
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">
-              {message.content_text}
+              <WhatsAppFormattedText text={message.content_text} />
             </p>
           )}
         </div>
@@ -202,7 +237,7 @@ function MessageContent({ message, t }: { message: Message, t: ReturnType<typeof
           </span>
           {message.content_text && (
             <p className="mt-1 whitespace-pre-wrap break-words text-sm">
-              {message.content_text}
+              <WhatsAppFormattedText text={message.content_text} />
             </p>
           )}
         </div>
@@ -237,14 +272,14 @@ function MessageContent({ message, t }: { message: Message, t: ReturnType<typeof
               {t("buttonReply")}
             </span>
             <p className="whitespace-pre-wrap break-words text-sm">
-              {message.content_text || t("interactiveReply")}
+              {message.content_text ? <WhatsAppFormattedText text={message.content_text} /> : t("interactiveReply")}
             </p>
           </div>
         );
       }
       return (
         <p className="whitespace-pre-wrap break-words text-sm">
-          {message.content_text || t("interactiveReply")}
+          {message.content_text ? <WhatsAppFormattedText text={message.content_text} /> : t("interactiveReply")}
         </p>
       );
     }
@@ -252,7 +287,7 @@ function MessageContent({ message, t }: { message: Message, t: ReturnType<typeof
     default:
       return (
         <p className="whitespace-pre-wrap break-words text-sm">
-          {message.content_text || t("unsupported")}
+          {message.content_text ? <WhatsAppFormattedText text={message.content_text} /> : t("unsupported")}
         </p>
       );
   }
