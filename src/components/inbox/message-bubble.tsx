@@ -14,12 +14,14 @@ import {
   ImageOff,
   CornerDownLeft,
   Sparkles,
+  XIcon,
 } from "lucide-react";
 import { format } from "date-fns";
 import { ReplyQuote } from "./reply-quote";
 import { MessageReactions } from "./message-reactions";
 import { InteractivePreview } from "@/components/interactive/interactive-preview";
 import { useTranslations } from "next-intl";
+import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 interface MessageBubbleProps {
   message: Message;
@@ -109,13 +111,43 @@ function MediaImage({ url, alt }: { url: string; alt: string }) {
     );
   }
 
+  // Click to open full-size, like WhatsApp's own tap-to-zoom — the
+  // 240px thumbnail above is unreadable for anything with text (price
+  // lists, payment screenshots) from a phone.
   return (
-    <img
-      src={src ?? ""}
-      alt={alt}
-      className="max-h-64 max-w-60 rounded-lg object-cover"
-      onError={() => setError(true)}
-    />
+    <Dialog>
+      <DialogTrigger
+        render={
+          <img
+            src={src ?? ""}
+            alt={alt}
+            className="max-h-64 max-w-60 cursor-zoom-in rounded-lg object-cover"
+            onError={() => setError(true)}
+          />
+        }
+      />
+      <DialogContent
+        showCloseButton={false}
+        className="max-w-[95vw] border-none bg-transparent p-0 shadow-none ring-0 sm:max-w-[95vw]"
+      >
+        <DialogClose
+          render={
+            <button
+              type="button"
+              className="absolute top-2 right-2 z-10 rounded-full bg-background/80 p-1.5 text-foreground hover:bg-background"
+              aria-label="Close"
+            />
+          }
+        >
+          <XIcon className="h-5 w-5" />
+        </DialogClose>
+        <img
+          src={src ?? ""}
+          alt={alt}
+          className="mx-auto max-h-[90vh] max-w-full rounded-lg object-contain"
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 
