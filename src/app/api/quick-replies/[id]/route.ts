@@ -30,12 +30,16 @@ export async function PATCH(
     update.title = title
   }
 
-  // When `kind` is supplied (e.g. the editor flips Text ↔ Interactive), it
-  // drives which content column is authoritative and the other is cleared —
-  // otherwise a switched row keeps a stale payload the picker mis-routes on.
+  // When `kind` is supplied (e.g. the editor flips Text ↔ Interactive ↔
+  // Image), it drives which content column is authoritative and the others
+  // are cleared — otherwise a switched row keeps a stale payload the picker
+  // mis-routes on.
   if ('kind' in body) {
-    if (body.kind !== 'text' && body.kind !== 'interactive') {
-      return NextResponse.json({ error: 'kind must be "text" or "interactive"' }, { status: 400 })
+    if (body.kind !== 'text' && body.kind !== 'interactive' && body.kind !== 'image') {
+      return NextResponse.json(
+        { error: 'kind must be "text", "interactive" or "image"' },
+        { status: 400 },
+      )
     }
     update.kind = body.kind
     if (body.kind === 'interactive') {
@@ -43,6 +47,18 @@ export async function PATCH(
       if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 })
       update.interactive_payload = body.interactive_payload
       update.content_text = null
+      update.media_url = null
+    } else if (body.kind === 'image') {
+      const url = typeof body.media_url === 'string' ? body.media_url.trim() : ''
+      if (!url) {
+        return NextResponse.json(
+          { error: 'media_url is required for image quick replies' },
+          { status: 400 },
+        )
+      }
+      update.media_url = url
+      update.content_text = typeof body.content_text === 'string' ? body.content_text : null
+      update.interactive_payload = null
     } else {
       const text = typeof body.content_text === 'string' ? body.content_text : ''
       if (!text.trim()) {
@@ -53,10 +69,12 @@ export async function PATCH(
       }
       update.content_text = text
       update.interactive_payload = null
+      update.media_url = null
     }
   } else {
     // No kind change — allow partial edits of whichever field the row uses.
     if ('content_text' in body) update.content_text = body.content_text ?? null
+    if ('media_url' in body) update.media_url = body.media_url ?? null
     if ('interactive_payload' in body) {
       if (body.interactive_payload != null) {
         const result = validateInteractivePayload(body.interactive_payload)

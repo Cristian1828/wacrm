@@ -35,13 +35,15 @@ export async function POST(request: Request) {
   if (!body) return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
 
   const title = typeof body.title === 'string' ? body.title.trim() : ''
-  const kind = body.kind === 'interactive' ? 'interactive' : 'text'
+  const kind =
+    body.kind === 'interactive' ? 'interactive' : body.kind === 'image' ? 'image' : 'text'
   if (!title) {
     return NextResponse.json({ error: 'title is required' }, { status: 400 })
   }
 
   let content_text: string | null = null
   let interactive_payload: unknown = null
+  let media_url: string | null = null
 
   if (kind === 'interactive') {
     const result = validateInteractivePayload(body.interactive_payload)
@@ -49,6 +51,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: result.error }, { status: 400 })
     }
     interactive_payload = body.interactive_payload
+  } else if (kind === 'image') {
+    const url = typeof body.media_url === 'string' ? body.media_url.trim() : ''
+    if (!url) {
+      return NextResponse.json(
+        { error: 'media_url is required for image quick replies' },
+        { status: 400 },
+      )
+    }
+    media_url = url
+    content_text = typeof body.content_text === 'string' ? body.content_text : null
   } else {
     const text = typeof body.content_text === 'string' ? body.content_text : ''
     if (!text.trim()) {
@@ -69,6 +81,7 @@ export async function POST(request: Request) {
       kind,
       content_text,
       interactive_payload,
+      media_url,
     })
     .select()
     .single()

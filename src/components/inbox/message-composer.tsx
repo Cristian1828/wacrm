@@ -363,6 +363,20 @@ export function MessageComposer({
         openInteractiveBuilder(qr.interactive_payload);
         return;
       }
+      if (qr.kind === "image" && qr.media_url) {
+        // Stage it like a fresh upload. `path: ""` marks it as not owned by
+        // this draft — discard/failed-send GC both no-op on a falsy path
+        // (see removeStaged / handleSendMedia), so nothing in chat-media
+        // gets deleted for an object the quick reply still needs.
+        setDraft({
+          kind: "image",
+          mediaUrl: qr.media_url,
+          path: "",
+          filename: "quick-reply-image",
+          caption: qr.content_text ?? "",
+        });
+        return;
+      }
       const body = qr.content_text ?? "";
       // Separate the snippet from any existing draft with a newline so the
       // words don't run together ("Thanks" + "we'll…" → "Thankswe'll…").

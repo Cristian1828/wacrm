@@ -1,7 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Loader2, MessageSquare, Pencil, Plus, Trash2, Zap } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  ImageIcon,
+  Loader2,
+  MessageSquare,
+  Pencil,
+  Plus,
+  Trash2,
+  Zap,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -23,7 +31,16 @@ import {
   interactivePayloadPreviewText,
   type InteractiveMessagePayload,
 } from "@/lib/whatsapp/interactive";
+import {
+  uploadAccountMedia,
+  MEDIA_MAX_BYTES_BY_KIND,
+} from "@/lib/storage/upload-media";
 import type { QuickReply, QuickReplyKind } from "@/types";
+
+// Must match CHAT_MEDIA_BUCKET in message-composer.tsx — same bucket the
+// inbox composer uploads to, so a quick-reply image is just another
+// account-scoped object in "chat-media".
+const CHAT_MEDIA_BUCKET = "chat-media";
 
 interface DraftState {
   id?: string;
@@ -31,6 +48,7 @@ interface DraftState {
   kind: QuickReplyKind;
   content_text: string;
   interactive_payload: InteractiveMessagePayload;
+  media_url: string;
 }
 
 function emptyDraft(): DraftState {
@@ -39,6 +57,7 @@ function emptyDraft(): DraftState {
     kind: "text",
     content_text: "",
     interactive_payload: blankButtonsPayload(),
+    media_url: "",
   };
 }
 
@@ -47,6 +66,8 @@ export function QuickRepliesManager() {
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState<DraftState | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,7 +93,32 @@ export function QuickRepliesManager() {
       content_text: qr.content_text ?? "",
       interactive_payload:
         qr.interactive_payload ?? blankButtonsPayload(),
+      media_url: qr.media_url ?? "",
     });
+
+  const pickImage = () => fileInputRef.current?.click();
+
+  const onImageSelected = useCallback(
+    async (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      if (file.size > MEDIA_MAX_BYTES_BY_KIND.image) {
+        toast.error("Image is too large (max 5 MB).");
+        return;
+      }
+      setUploading(true);
+      try {
+        const { publicUrl } = await uploadAccountMedia(CHAT_MEDIA_BUCKET, file);
+        setDraft((d) => (d ? { ...d, media_url: publicUrl } : d));
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Upload failed.");
+      } finally {
+        setUploading(false);
+      }
+    },
+    [],
+  );
 
   const save = useCallback(async () => {
     if (!draft) return;
@@ -80,10 +126,16 @@ export function QuickRepliesManager() {
       toast.error("Give the quick reply a name.");
       return;
     }
+    if (draft.kind === "image" && !draft.media_url) {
+      toast.error("Upload an image first.");
+      return;
+    }
     const payload =
       draft.kind === "interactive"
         ? { title: draft.title, kind: "interactive", interactive_payload: draft.interactive_payload }
-        : { title: draft.title, kind: "text", content_text: draft.content_text };
+        : draft.kind === "image"
+          ? { title: draft.title, kind: "image", media_url: draft.media_url, content_text: draft.content_text }
+          : { title: draft.title, kind: "text", content_text: draft.content_text };
 
     setSaving(true);
     try {
@@ -153,6 +205,8 @@ export function QuickRepliesManager() {
             >
               {qr.kind === "interactive" ? (
                 <Zap className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              ) : qr.kind === "image" ? (
+                <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               ) : (
                 <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               )}
@@ -161,7 +215,9 @@ export function QuickRepliesManager() {
                 <p className="truncate text-xs text-muted-foreground">
                   {qr.kind === "interactive" && qr.interactive_payload
                     ? interactivePayloadPreviewText(qr.interactive_payload)
-                    : qr.content_text}
+                    : qr.kind === "image"
+                      ? qr.content_text || "Image"
+                      : qr.content_text}
                 </p>
               </div>
               <div className="flex shrink-0 gap-1">
@@ -209,6 +265,11 @@ export function QuickRepliesManager() {
                   label="Interactive"
                   onClick={() => setDraft({ ...draft, kind: "interactive" })}
                 />
+                <KindTab
+                  active={draft.kind === "image"}
+                  label="Image"
+                  onClick={() => setDraft({ ...draft, kind: "image" })}
+                />
               </div>
               {draft.kind === "text" ? (
                 <Textarea
@@ -217,6 +278,43 @@ export function QuickRepliesManager() {
                   placeholder="The message text to insert"
                   className="min-h-28 bg-muted text-foreground"
                 />
+              ) : draft.kind === "image" ? (
+                <div className="space-y-3">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={onImageSelected}
+                  />
+                  {draft.media_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={draft.media_url}
+                      alt=""
+                      className="max-h-56 w-full rounded-md border border-border object-contain"
+                    />
+                  ) : (
+                    <div className="flex h-28 items-center justify-center rounded-md border border-dashed border-border text-sm text-muted-foreground">
+                      No image yet
+                    </div>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={pickImage}
+                    disabled={uploading}
+                  >
+                    {uploading && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+                    {draft.media_url ? "Replace image" : "Upload image"}
+                  </Button>
+                  <Textarea
+                    value={draft.content_text}
+                    onChange={(e) => setDraft({ ...draft, content_text: e.target.value })}
+                    placeholder="Caption (optional)"
+                    className="min-h-16 bg-muted text-foreground"
+                  />
+                </div>
               ) : (
                 <InteractiveBuilder
                   value={draft.interactive_payload}
@@ -229,7 +327,7 @@ export function QuickRepliesManager() {
             <Button variant="outline" onClick={() => setDraft(null)} disabled={saving}>
               Cancel
             </Button>
-            <Button onClick={save} disabled={saving}>
+            <Button onClick={save} disabled={saving || uploading}>
               {saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
               Save
             </Button>
