@@ -444,9 +444,21 @@ export async function sendMessageToConversation(
   // schema (see 001_initial_schema.sql).
   // Interactive messages persist the body as content_text (so the
   // conversation-list preview reads sensibly) plus the full structured
-  // payload so the thread can re-render the buttons / rows.
+  // payload so the thread can re-render the buttons / rows. Templates
+  // get the same treatment — resolve {{1}}, {{2}}… against the local
+  // template row so the thread/list preview shows real text instead of
+  // a blank bubble with just the "Template" badge (issue: public-API
+  // template sends, e.g. from an external automation, never had a
+  // `text` field to fall back on).
   const interactiveBody =
     messageType === 'interactive' ? interactivePayload!.body : null;
+  const templateBody =
+    messageType === 'template' && templateRow?.body_text
+      ? templateRow.body_text.replace(/\{\{(\d+)\}\}/g, (_, raw) => {
+          const value = (templateParams || [])[Number(raw) - 1];
+          return value && value.trim().length > 0 ? value : `{{${raw}}}`;
+        })
+      : null;
 
   const { data: messageRecord, error: msgError } = await db
     .from('messages')
@@ -454,7 +466,7 @@ export async function sendMessageToConversation(
       conversation_id: conversationId,
       sender_type: 'agent',
       content_type: messageType,
-      content_text: interactiveBody ?? contentText ?? null,
+      content_text: interactiveBody ?? templateBody ?? contentText ?? null,
       media_url: mediaUrl || null,
       template_name: templateName || null,
       interactive_payload:
