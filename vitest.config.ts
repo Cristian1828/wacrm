@@ -13,6 +13,8 @@ export default defineConfig({
     // any 32-byte hex / non-empty string will do; keep them lexically
     // identical to the CI build env so behaviour matches.
     env: {
+      // Tests assert on the English catalogue (see the alias above).
+      NEXT_PUBLIC_APP_LOCALE: "en",
       ENCRYPTION_KEY:
         "0000000000000000000000000000000000000000000000000000000000000000",
       META_APP_SECRET: "test-meta-app-secret",

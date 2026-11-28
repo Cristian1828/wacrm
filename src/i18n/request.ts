@@ -1,17 +1,11 @@
 import { getRequestConfig } from 'next-intl/server';
-
-const SUPPORTED_LOCALES = ['en', 'pt', 'es', 'ko'] as const;
+import { resolveAppLocale } from './app-locale';
 
 export default getRequestConfig(async () => {
   // Keep the runtime locale in sync with the build-time catalogue alias.
-  // An invalid value must not be returned alongside the English fallback:
+  // An invalid value must not be returned alongside a fallback dictionary:
   // next-intl uses the locale for formatting as well as dictionary lookup.
-  const requestedLocale = process.env.NEXT_PUBLIC_APP_LOCALE;
-  const locale = (SUPPORTED_LOCALES as readonly string[]).includes(
-    requestedLocale ?? ''
-  )
-    ? (requestedLocale as (typeof SUPPORTED_LOCALES)[number])
-    : 'en';
+  const locale = resolveAppLocale(process.env.NEXT_PUBLIC_APP_LOCALE);
 
   let messages;
   try {
