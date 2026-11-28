@@ -691,6 +691,55 @@ export interface SubmitMessageTemplateArgs {
   payload: MetaTemplateSubmitPayload
 }
 
+export interface MetaTemplateSummary {
+  name: string
+  language: string
+  status: string
+  category: string
+}
+
+/**
+ * List the account's message templates as Meta sees them right now.
+ *
+ * The category is the one that bills: Meta can silently move a template
+ * from UTILITY to MARKETING after approval, and the local copy in
+ * `message_templates` is not updated when it does. Reading it live is the
+ * only way to notice.
+ */
+export async function listMessageTemplates(args: {
+  wabaId: string
+  accessToken: string
+}): Promise<MetaTemplateSummary[]> {
+  const { wabaId, accessToken } = args
+  const out: MetaTemplateSummary[] = []
+  let url: string | null =
+    `${META_API_BASE}/${wabaId}/message_templates?fields=name,language,status,category&limit=100`
+  // A WABA has at most a few hundred templates; 10 pages is a hard stop
+  // against a paging loop, not a real limit.
+  for (let page = 0; url && page < 10; page++) {
+    const response: Response = await fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+    if (!response.ok) {
+      await throwMetaError(response, `Meta API error: ${response.status}`)
+    }
+    const json = (await response.json()) as {
+      data?: Array<Record<string, unknown>>
+      paging?: { next?: string }
+    }
+    for (const row of json.data ?? []) {
+      out.push({
+        name: String(row.name ?? ''),
+        language: String(row.language ?? ''),
+        status: String(row.status ?? ''),
+        category: String(row.category ?? ''),
+      })
+    }
+    url = json.paging?.next ?? null
+  }
+  return out
+}
+
 export interface SubmitMessageTemplateResult {
   id: string
   status: string
