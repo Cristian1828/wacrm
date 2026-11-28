@@ -1,16 +1,26 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   CONVERSATION_SELECT,
   matchesContactFilters,
   normalizeConversations,
 } from "@/lib/inbox/conversations";
-import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
+import {
+  applyInboxFilter,
+  isAwaitingReply,
+  isUnreadForOrder,
+  sameIdSet,
+  sortUnreadFirst,
+  updateSeenUnread,
+  type InboxFilter,
+} from "@/lib/inbox/inbox-filters";
+import { waitLabel } from "@/lib/inbox/wait-label";
+import { FlapPlates } from "@/components/inbox/flap-plates";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X } from "lucide-react";
+import { Search, ChevronDown, X, CheckCheck, Clock, CircleCheck } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
@@ -39,10 +49,11 @@ interface ConversationListProps {
   initialFilter?: InboxFilter;
 }
 
-const STATUS_COLORS: Record<ConversationStatus, string> = {
-  open: "bg-primary",
-  pending: "bg-amber-500",
-  closed: "bg-muted-foreground",
+// Open is the normal state, so it draws nothing; only the exceptions get an
+// icon. Icons, not dots: a dot would be mistaken for the unread lamp.
+const STATUS_ICON: Partial<Record<ConversationStatus, typeof Clock>> = {
+  pending: Clock,
+  closed: CircleCheck,
 };
 
 
@@ -76,6 +87,20 @@ export function ConversationList({
     return () => window.clearInterval(id);
   }, []);
   const [loading, setLoading] = useState(true);
+  // Ids of chats seen with unread messages. Opening a chat clears its unread
+  // count (the parent does it while selecting the chat, in whatever order the
+  // updates land), so the list remembers which chats WERE unread and keeps the
+  // open one inside the unread group while it stays open: it must not jump
+  // away under the agent's thumb. A chat opened by deep link arrives already
+  // cleared, so it simply shows in the read group. An id is forgotten once
+  // its chat is read and no longer open.
+  const [seenUnread, setSeenUnread] = useState<ReadonlySet<string>>(() => new Set());
+  const nextSeen = updateSeenUnread(conversations, seenUnread, activeConversationId);
+  if (!sameIdSet(nextSeen, seenUnread)) setSeenUnread(nextSeen);
+  const keepUnreadId =
+    activeConversationId && nextSeen.has(activeConversationId)
+      ? activeConversationId
+      : null;
   // Contact-based filters (issue #272). Tags use OR logic (a conversation
   // matches if its contact carries any selected tag), consistent with
   // Broadcast audience filtering. Company is an exact match on the field.
@@ -191,8 +216,14 @@ export function ConversationList({
       });
     }
 
-    return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany]);
+    // Unread chats always come first. `waiting` / `expiring` already rank by
+    // how long the customer has waited, so those keep their order inside each
+    // group. The open chat stays put while it is open (see sortUnreadFirst).
+    return sortUnreadFirst(result, {
+      keepUnreadId: keepUnreadId,
+      preserveOrder: filter === "waiting" || filter === "expiring",
+    });
+  }, [conversations, filter, now, search, selectedTagIds, selectedCompany, keepUnreadId]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -221,69 +252,93 @@ export function ConversationList({
     [onSelect]
   );
 
-  const activeFilter = FILTER_OPTIONS.find((o) => o.value === filter);
+
+  const unreadTotal = useMemo(
+    () => conversations.filter((c) => c.unread_count > 0).length,
+    [conversations],
+  );
+  const waitingTotal = useMemo(
+    () => conversations.filter(isAwaitingReply).length,
+    [conversations],
+  );
+  const filterCount = (value: InboxFilter): number | null => {
+    if (value === "unread") return unreadTotal;
+    if (value === "waiting") return waitingTotal;
+    return null;
+  };
+  const shownUnread = useMemo(
+    () => filtered.filter((c) => isUnreadForOrder(c, keepUnreadId)).length,
+    [filtered, keepUnreadId],
+  );
+
+  const chipBase =
+    "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium whitespace-nowrap transition-colors max-lg:h-11";
+  const chipIdle = "border-border bg-card-2 text-muted-foreground hover:text-foreground";
 
   return (
     // w-full on mobile so the list occupies the whole viewport when it's
-    // the single pane showing; fixed 320px on desktop where it shares the
+    // the single pane showing; fixed width on desktop where it shares the
     // row with the thread + contact sidebar.
-    <div className="flex h-full w-full flex-col border-r border-border bg-card lg:w-80">
-      {/* Search + Filter */}
-      <div className="space-y-2 border-b border-border p-3">
+    <div className="flex h-full w-full flex-col border-r border-border bg-card lg:w-[22rem]">
+      {/* Search + filters */}
+      <div className="space-y-2.5 border-b border-border px-3 pb-3 pt-3">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={handleSearchChange}
             placeholder={t("searchPlaceholder")}
-            className="border-border bg-muted pl-9 text-sm text-foreground placeholder-muted-foreground focus:border-primary/50"
+            className="h-11 border-border bg-muted pl-9 text-base text-foreground placeholder-muted-foreground focus:border-primary/50 sm:text-sm"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground rounded-md hover:bg-muted">
-                {activeFilter?.label ?? t("filterAll")}
-                <ChevronDown className="h-3 w-3" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              align="start"
-              className="border-border bg-popover"
-            >
-              {FILTER_OPTIONS.map((opt) => (
-                <DropdownMenuItem
-                  key={opt.value}
-                  onClick={() => setFilter(opt.value)}
-                  className={cn(
-                    "text-sm",
-                    filter === opt.value
-                      ? "text-primary"
-                      : "text-popover-foreground"
-                  )}
-                >
-                  {opt.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+        {/* One scrolling row of chips: the status filters, then the
+            contact-based tag and company filters. */}
+        <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {FILTER_OPTIONS.map((opt) => {
+            const count = filterCount(opt.value);
+            const on = filter === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setFilter(opt.value)}
+                className={cn(
+                  chipBase,
+                  on ? "border-lamp bg-lamp text-lamp-foreground" : chipIdle,
+                )}
+              >
+                {opt.label}
+                {count != null && count > 0 && (
+                  <span
+                    className={cn(
+                      "tabular rounded-[4px] px-1.5 font-display text-[14px] font-bold leading-5",
+                      on ? "bg-black/15" : "bg-lamp text-lamp-foreground",
+                    )}
+                  >
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
 
           {tags.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  "inline-flex items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                  selectedTagIds.length > 0
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
+                  chipBase,
+                  selectedTagIds.length > 0 ? "border-primary text-primary" : chipIdle,
                 )}
               >
                 {t("tags")}
                 {selectedTagIds.length > 0 && (
-                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-[4px] bg-primary px-1 text-[13px] font-bold text-primary-foreground">
                     {selectedTagIds.length}
                   </span>
                 )}
-                <ChevronDown className="h-3 w-3" />
+                <ChevronDown className="h-3.5 w-3.5" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
@@ -313,14 +368,13 @@ export function ConversationList({
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  "inline-flex max-w-40 items-center justify-center h-7 gap-1 px-2 text-xs rounded-md hover:bg-muted",
-                  selectedCompany
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground"
+                  chipBase,
+                  "max-w-44",
+                  selectedCompany ? "border-primary text-primary" : chipIdle,
                 )}
               >
                 <span className="truncate">{selectedCompany ?? t("company")}</span>
-                <ChevronDown className="h-3 w-3 shrink-0" />
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
@@ -330,9 +384,7 @@ export function ConversationList({
                   onClick={() => setSelectedCompany(null)}
                   className={cn(
                     "text-sm",
-                    selectedCompany === null
-                      ? "text-primary"
-                      : "text-popover-foreground"
+                    selectedCompany === null ? "text-primary" : "text-popover-foreground",
                   )}
                 >
                   {t("allCompanies")}
@@ -343,9 +395,7 @@ export function ConversationList({
                     onClick={() => setSelectedCompany(co)}
                     className={cn(
                       "text-sm",
-                      selectedCompany === co
-                        ? "text-primary"
-                        : "text-popover-foreground"
+                      selectedCompany === co ? "text-primary" : "text-popover-foreground",
                     )}
                   >
                     <span className="truncate">{co}</span>
@@ -357,36 +407,36 @@ export function ConversationList({
         </div>
 
         {hasContactFilters && (
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {selectedTagIds.map((id) => {
               const tag = tagsById.get(id);
               return (
                 <button
                   key={id}
                   onClick={() => toggleTag(id)}
-                  className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-foreground hover:bg-muted/70"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 text-xs text-foreground hover:bg-muted/70"
                 >
                   <span
                     className="h-1.5 w-1.5 shrink-0 rounded-full"
                     style={{ backgroundColor: tag?.color ?? "var(--muted-foreground)" }}
                   />
                   <span className="max-w-24 truncate">{tag?.name ?? t("tags")}</span>
-                  <X className="h-3 w-3" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               );
             })}
             {selectedCompany && (
               <button
                 onClick={() => setSelectedCompany(null)}
-                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] text-foreground hover:bg-muted/70"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-muted px-2.5 text-xs text-foreground hover:bg-muted/70"
               >
                 <span className="max-w-24 truncate">{selectedCompany}</span>
-                <X className="h-3 w-3" />
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
             <button
               onClick={clearContactFilters}
-              className="px-1 text-[11px] text-muted-foreground hover:text-foreground"
+              className="h-8 px-1.5 text-xs text-muted-foreground hover:text-foreground"
             >
               {t("clearAll")}
             </button>
@@ -394,7 +444,7 @@ export function ConversationList({
         )}
       </div>
 
-      {/* Conversation Items.
+      {/* Conversation items.
           `min-h-0` is load-bearing: a flex child defaults to
           min-height:auto, so without it this ScrollArea grows to fit
           every conversation instead of shrinking to the remaining
@@ -406,20 +456,53 @@ export function ConversationList({
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="px-4 py-12 text-center">
-            <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
+          <div className="flex flex-col items-center gap-2 px-4 py-14 text-center">
+            {filter === "unread" && !search.trim() && !hasContactFilters ? (
+              <>
+                <CheckCheck className="h-6 w-6 text-status-good" />
+                <p className="font-display text-lg font-semibold uppercase tracking-wide text-foreground">
+                  {t("noUnreadTitle")}
+                </p>
+                <p className="text-sm text-muted-foreground">{t("noUnreadHint")}</p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
+            )}
           </div>
         ) : (
           <div className="flex flex-col">
-            {filtered.map((conv) => (
-              <ConversationItem
-                key={conv.id}
-                conversation={conv}
-                isActive={conv.id === activeConversationId}
-                onSelect={handleSelect}
-                t={t}
-              />
-            ))}
+            {filtered.map((conv, i) => {
+              const unread = isUnreadForOrder(conv, keepUnreadId);
+              const prevUnread =
+                i > 0 ? isUnreadForOrder(filtered[i - 1], keepUnreadId) : null;
+              // Section headings only when unread chats exist; a list of
+              // only-read chats needs no heading.
+              const showHeading = shownUnread > 0 && (i === 0 || unread !== prevUnread);
+              return (
+                <Fragment key={conv.id}>
+                  {showHeading && (
+                    <div
+                      className={cn(
+                        "sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-card px-4 py-1.5 font-display text-[13px] font-semibold uppercase tracking-[0.14em]",
+                        unread ? "text-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      {unread && <span aria-hidden className="size-2 rounded-full bg-lamp" />}
+                      {unread ? t("sectionUnread") : t("sectionRead")}
+                      {unread && <span className="tabular text-muted-foreground">{shownUnread}</span>}
+                    </div>
+                  )}
+                  <ConversationItem
+                    conversation={conv}
+                    unread={unread}
+                    now={now}
+                    isActive={conv.id === activeConversationId}
+                    onSelect={handleSelect}
+                    t={t}
+                  />
+                </Fragment>
+              );
+            })}
           </div>
         )}
       </ScrollArea>
@@ -429,6 +512,8 @@ export function ConversationList({
 
 interface ConversationItemProps {
   conversation: Conversation;
+  unread: boolean;
+  now: number;
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
   t: ReturnType<typeof useTranslations>;
@@ -436,6 +521,8 @@ interface ConversationItemProps {
 
 function ConversationItem({
   conversation,
+  unread,
+  now,
   isActive,
   onSelect,
   t,
@@ -449,60 +536,89 @@ function ConversationItem({
     onSelect(conversation);
   }, [onSelect, conversation]);
 
+  const plates = waitLabel(conversation.last_message_at, now);
   const timeAgo = conversation.last_message_at
     ? formatDistanceToNow(new Date(conversation.last_message_at), {
         locale: dateLocale,
-        addSuffix: false,
+        addSuffix: true,
       })
+    : "";
+  const StatusIcon = STATUS_ICON[conversation.status];
+  const statusLabel = StatusIcon
+    ? t(conversation.status === "pending" ? "filterPending" : "filterClosed")
     : "";
 
   return (
     <button
       onClick={handleClick}
+      aria-current={isActive ? "true" : undefined}
       className={cn(
-        "flex w-full items-start gap-3 px-3 py-3 text-left transition-colors hover:bg-muted/50",
-        isActive && "border-l-2 border-primary bg-muted/70"
+        "flex min-h-[76px] w-full items-center gap-3 border-b border-border px-3 py-2.5 text-left transition-colors",
+        unread ? "bg-lamp-soft hover:bg-lamp-soft/70" : "hover:bg-muted/60",
+        isActive && "bg-accent ring-1 ring-inset ring-ring",
       )}
     >
+      {/* Lamp: lit while the customer is waiting on us. */}
+      <span
+        aria-hidden
+        className={cn(
+          "size-2.5 shrink-0 rounded-full",
+          unread ? "bg-lamp ring-2 ring-lamp/35" : "border border-border",
+        )}
+      />
+
       {/* Avatar */}
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-foreground">
+      <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-secondary font-display text-xl font-semibold text-foreground">
         {contact?.avatar_url ? (
           <img
             src={contact.avatar_url}
             alt={displayName}
-            className="h-10 w-10 rounded-full object-cover"
+            className="size-11 rounded-lg object-cover"
           />
         ) : (
           initials
         )}
       </div>
 
-      {/* Content */}
+      {/* Name + last message */}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
-            {displayName}
-          </span>
-          <span className="shrink-0 text-[10px] text-muted-foreground">{timeAgo}</span>
-        </div>
-        <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="truncate text-xs text-muted-foreground">
-            {conversation.last_message_text || t("noMessagesYet")}
-          </p>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {conversation.unread_count > 0 && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">
-                {conversation.unread_count}
-              </span>
-            )}
-            <span
-              className={cn(
-                "h-2 w-2 rounded-full",
-                STATUS_COLORS[conversation.status]
-              )}
-              title={conversation.status}
+        <span
+          className={cn(
+            "block truncate font-display text-[18px] font-semibold uppercase leading-tight tracking-wide",
+            unread ? "text-foreground" : "text-foreground/85",
+          )}
+        >
+          {displayName}
+        </span>
+        <p
+          className={cn(
+            "mt-0.5 truncate text-[13px] leading-snug",
+            unread ? "font-medium text-foreground" : "text-muted-foreground",
+          )}
+        >
+          {conversation.last_message_text || t("noMessagesYet")}
+        </p>
+      </div>
+
+      {/* Wait plates + unread count */}
+      <div className="flex shrink-0 flex-col items-end gap-1.5">
+        <FlapPlates label={plates} title={timeAgo} lit={unread} />
+        <div className="flex items-center gap-1.5">
+          {StatusIcon && (
+            <StatusIcon
+              className="size-4 text-muted-foreground"
+              aria-label={statusLabel}
+              role="img"
             />
-          </div>
+          )}
+          {conversation.unread_count > 0 && (
+            <span
+              className="tabular inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-lamp px-1.5 font-display text-[15px] font-bold leading-none text-lamp-foreground"
+              aria-label={t("unreadBadge", { count: conversation.unread_count })}
+            >
+              {conversation.unread_count}
+            </span>
+          )}
         </div>
       </div>
     </button>

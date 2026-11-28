@@ -41,7 +41,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "more": "More"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -58,7 +59,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "waiting": "{count} waiting"
   },
   "ModeToggle": {
     "switchMode": "Switch to {mode} mode"
@@ -348,7 +350,12 @@
       "clearAll": "Clear all",
       "noConversations": "No conversations found",
       "noMessagesYet": "No messages yet",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "sectionUnread": "Unread",
+      "sectionRead": "Read",
+      "noUnreadTitle": "All caught up",
+      "noUnreadHint": "You have no unread messages.",
+      "unreadBadge": "{count} unread messages"
     },
     "messageThread": {
       "backToConversations": "Back to conversations",
@@ -395,7 +402,7 @@
       "noCustomerMessages": "No customer messages"
     },
     "composer": {
-      "draftHint": "Tap the ✨ to draft a reply with AI — you can edit it before sending",
+      "draftHint": "Tap the AI button to draft a reply; you can edit it before sending",
       "sessionExpiredHint": "24-hour session expired. Use a template to re-engage.",
       "templates": "Templates",
       "readOnlyPlaceholder": "Read-only — viewers can browse but not reply",
@@ -2983,5 +2990,12 @@
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
     }
+  },
+  "MobileNav": {
+    "inbox": "Inbox",
+    "notifications": "Alerts",
+    "contacts": "Contacts",
+    "dashboard": "Home",
+    "more": "More"
   }
 }

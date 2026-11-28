@@ -17,7 +17,7 @@
     "linkInvalid": "No se pudo iniciar sesión con ese enlace. Si estabas confirmando tu correo, es posible que ya esté verificado; inicia sesión abajo. Para restablecer la contraseña, pide un enlace nuevo y ábrelo en el mismo navegador desde el que lo solicitaste."
   },
   "Sidebar": {
-    "title": "Plantilla de CRM para WhatsApp",
+    "title": "wacrm",
     "primaryNav": "Principal",
     "dashboard": "Panel",
     "inbox": "Bandeja de entrada",
@@ -41,7 +41,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "more": "Más"
   },
   "Header": {
     "dashboard": "Panel",
@@ -58,7 +59,8 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configuración",
-    "menuSignOut": "Cerrar sesión"
+    "menuSignOut": "Cerrar sesión",
+    "waiting": "{count} esperan"
   },
   "ModeToggle": {
     "switchMode": "Cambiar al modo {mode}"
@@ -348,7 +350,12 @@
       "clearAll": "Limpiar todo",
       "noConversations": "No se encontraron conversaciones",
       "noMessagesYet": "Aún no hay mensajes",
-      "unknown": "Desconocido"
+      "unknown": "Desconocido",
+      "sectionUnread": "Sin leer",
+      "sectionRead": "Leídos",
+      "noUnreadTitle": "Todo al día",
+      "noUnreadHint": "No tienes mensajes sin leer.",
+      "unreadBadge": "{count} mensajes sin leer"
     },
     "messageThread": {
       "backToConversations": "Volver a las conversaciones",
@@ -395,10 +402,10 @@
       "noCustomerMessages": "Sin mensajes del cliente"
     },
     "composer": {
-      "draftHint": "Toca ✨ para redactar una respuesta con IA; puedes editarla antes de enviarla",
+      "draftHint": "Toca el botón de IA para redactar una respuesta; puedes editarla antes de enviarla",
       "sessionExpiredHint": "La sesión de 24 horas expiró. Usa una plantilla para retomar el contacto.",
       "templates": "Plantillas",
-      "readOnlyPlaceholder": "Solo lectura: los observadores pueden navegar, pero no responder",
+      "readOnlyPlaceholder": "Solo lectura",
       "sessionExpiredPlaceholder": "Sesión expirada - usa una plantilla",
       "typeMessagePlaceholder": "Escribe un mensaje... (Shift+Enter para nueva línea)",
       "readOnlyTitle": "Solo lectura: tu rol no puede enviar mensajes",
@@ -2983,5 +2990,12 @@
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
     }
+  },
+  "MobileNav": {
+    "inbox": "Bandeja",
+    "notifications": "Avisos",
+    "contacts": "Contactos",
+    "dashboard": "Panel",
+    "more": "Más"
   }
 }

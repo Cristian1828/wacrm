@@ -48,6 +48,13 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-soft: var(--primary-soft);
   --color-primary-soft-2: var(--primary-soft-2);
+  --color-lamp: var(--lamp);
+  --color-lamp-foreground: var(--lamp-foreground);
+  --color-lamp-soft: var(--lamp-soft);
+  --color-plate: var(--plate);
+  --color-plate-foreground: var(--plate-foreground);
+  --color-plate-edge: var(--plate-edge);
+  --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
   --color-status-good: var(--status-good);
   --color-status-warning: var(--status-warning);
   --color-status-serious: var(--status-serious);
@@ -90,76 +97,92 @@
 
 /* ---- MODE: neutral surfaces ---- */
 
+/* Tablero de Salidas: matte-black flap plates on a steel frame, an amber
+ * lamp for whatever is waiting. Dark is the board at night; light is the
+ * same concourse in daylight (steel-paper ground, plates stay black).
+ * --lamp / --plate* belong to the board, not to the accent: they stay
+ * amber/black whatever accent is picked. */
 :root,
 html[data-mode="dark"] {
-  --background: oklch(0.13 0.01 260);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0.01 260);
-  --card-2: oklch(0.205 0.01 260);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0.01 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.22 0.01 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.65 0.01 260);
-  --accent: oklch(0.22 0.01 260);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.16 0.01 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.01 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.28 0.01 260);
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
-  --status-critical: #e05252;
+  --background: oklch(0.145 0.004 250);
+  --foreground: oklch(0.955 0.008 85);
+  --card: oklch(0.185 0.004 250);
+  --card-2: oklch(0.215 0.005 250);
+  --card-foreground: oklch(0.955 0.008 85);
+  --popover: oklch(0.2 0.005 250);
+  --popover-foreground: oklch(0.955 0.008 85);
+  --secondary: oklch(0.24 0.005 250);
+  --secondary-foreground: oklch(0.955 0.008 85);
+  --muted: oklch(0.235 0.005 250);
+  --muted-foreground: oklch(0.72 0.01 85);
+  --accent: oklch(0.255 0.006 250);
+  --accent-foreground: oklch(0.955 0.008 85);
+  --destructive: oklch(0.66 0.2 25);
+  --border: oklch(0.32 0.006 250);
+  --input: oklch(0.35 0.006 250);
+  --chart-2: oklch(0.62 0.01 250);
+  --chart-3: oklch(0.5 0.01 250);
+  --chart-4: oklch(0.4 0.008 250);
+  --chart-5: oklch(0.3 0.006 250);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.165 0.004 250);
+  --sidebar-foreground: oklch(0.955 0.008 85);
+  --sidebar-accent: oklch(0.25 0.006 250);
+  --sidebar-accent-foreground: oklch(0.955 0.008 85);
+  --sidebar-border: oklch(0.3 0.006 250);
+  --lamp: oklch(0.82 0.17 78);
+  --lamp-foreground: oklch(0.17 0.02 78);
+  --lamp-soft: oklch(0.82 0.17 78 / 0.1);
+  --plate: oklch(0.1 0.003 250);
+  --plate-foreground: oklch(0.96 0.005 85);
+  --plate-edge: oklch(0.34 0.006 250);
+  --status-good: oklch(0.74 0.17 150);
+  --status-warning: oklch(0.82 0.17 78);
+  --status-serious: oklch(0.72 0.16 50);
+  --status-critical: oklch(0.66 0.2 25);
 }
 
 html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.21 0.01 260);
-  --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
-  --card-foreground: oklch(0.21 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
-  --accent-foreground: oklch(0.25 0.01 260);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
-  --chart-2: oklch(0.6 0.1 260);
-  --chart-3: oklch(0.7 0.06 260);
-  --chart-4: oklch(0.8 0.04 260);
-  --chart-5: oklch(0.87 0.03 260);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
-  --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
-  --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
-  --status-good: #0b7f0b;
-  --status-warning: #946100;
-  --status-serious: #c2532a;
-  --status-critical: #c43232;
+  --background: oklch(0.955 0.006 90);
+  --foreground: oklch(0.19 0.008 85);
+  --card: oklch(0.985 0.004 90);
+  --card-2: oklch(0.965 0.006 90);
+  --card-foreground: oklch(0.19 0.008 85);
+  --popover: oklch(0.99 0.003 90);
+  --popover-foreground: oklch(0.19 0.008 85);
+  --secondary: oklch(0.93 0.008 90);
+  --secondary-foreground: oklch(0.22 0.008 85);
+  --muted: oklch(0.935 0.008 90);
+  --muted-foreground: oklch(0.45 0.012 85);
+  --accent: oklch(0.92 0.009 90);
+  --accent-foreground: oklch(0.22 0.008 85);
+  --destructive: oklch(0.55 0.2 27);
+  --border: oklch(0.86 0.01 90);
+  --input: oklch(0.8 0.012 90);
+  --chart-2: oklch(0.55 0.02 250);
+  --chart-3: oklch(0.68 0.015 250);
+  --chart-4: oklch(0.8 0.01 250);
+  --chart-5: oklch(0.88 0.008 250);
+  --radius: 0.5rem;
+  --sidebar: oklch(0.925 0.008 90);
+  --sidebar-foreground: oklch(0.19 0.008 85);
+  --sidebar-accent: oklch(0.89 0.01 90);
+  --sidebar-accent-foreground: oklch(0.19 0.008 85);
+  --sidebar-border: oklch(0.84 0.01 90);
+  --lamp: oklch(0.8 0.165 78);
+  --lamp-foreground: oklch(0.17 0.02 78);
+  --lamp-soft: oklch(0.8 0.165 78 / 0.22);
+  --plate: oklch(0.14 0.004 250);
+  --plate-foreground: oklch(0.96 0.005 85);
+  --plate-edge: oklch(0.3 0.006 250);
+  --status-good: oklch(0.5 0.14 150);
+  --status-warning: oklch(0.5 0.12 70);
+  --status-serious: oklch(0.52 0.15 45);
+  --status-critical: oklch(0.52 0.19 27);
 }
 
 /* ---- ACCENT: primary color ---- */
 
-:root,
 html[data-theme="violet"] {
   --primary: oklch(0.526 0.247 293);
   --primary-foreground: oklch(0.985 0 0);
@@ -201,18 +224,36 @@ html[data-theme="cobalt"] {
   --sidebar-ring: oklch(0.585 0.2 254);
 }
 
+/* Default accent. Dark: lamp amber fills with near-black text. Light: a
+ * deep amber, because bright amber text on a light ground fails contrast;
+ * the bright lamp itself stays available as --lamp for fills. */
+:root,
 html[data-theme="amber"] {
-  --primary: oklch(0.745 0.16 65);
-  --primary-foreground: oklch(0.18 0.03 65);
-  --primary-hover: oklch(0.8 0.15 65);
-  --primary-soft: oklch(0.745 0.16 65 / 0.12);
-  --primary-soft-2: oklch(0.745 0.16 65 / 0.22);
-  --ring: oklch(0.745 0.16 65);
-  --chart-1: oklch(0.745 0.16 65);
-  --chart-2: oklch(0.7 0.15 35);
-  --sidebar-primary: oklch(0.745 0.16 65);
-  --sidebar-primary-foreground: oklch(0.18 0.03 65);
-  --sidebar-ring: oklch(0.745 0.16 65);
+  --primary: oklch(0.82 0.17 78);
+  --primary-foreground: oklch(0.17 0.02 78);
+  --primary-hover: oklch(0.87 0.15 80);
+  --primary-soft: oklch(0.82 0.17 78 / 0.14);
+  --primary-soft-2: oklch(0.82 0.17 78 / 0.24);
+  --ring: oklch(0.82 0.17 78);
+  --chart-1: oklch(0.82 0.17 78);
+  --chart-2: oklch(0.7 0.15 45);
+  --sidebar-primary: oklch(0.82 0.17 78);
+  --sidebar-primary-foreground: oklch(0.17 0.02 78);
+  --sidebar-ring: oklch(0.82 0.17 78);
+}
+
+html[data-mode="light"][data-theme="amber"] {
+  --primary: oklch(0.52 0.12 68);
+  --primary-foreground: oklch(0.985 0.004 90);
+  --primary-hover: oklch(0.45 0.11 68);
+  --primary-soft: oklch(0.8 0.165 78 / 0.28);
+  --primary-soft-2: oklch(0.8 0.165 78 / 0.42);
+  --ring: oklch(0.52 0.12 68);
+  --chart-1: oklch(0.6 0.14 70);
+  --chart-2: oklch(0.55 0.13 45);
+  --sidebar-primary: oklch(0.52 0.12 68);
+  --sidebar-primary-foreground: oklch(0.985 0.004 90);
+  --sidebar-ring: oklch(0.52 0.12 68);
 }
 
 html[data-theme="rose"] {
@@ -241,5 +282,17 @@ html[data-theme="rose"] {
   }
   html {
     @apply font-sans;
+    scrollbar-color: var(--border) transparent;
+  }
+  ::selection {
+    background: var(--lamp);
+    color: var(--lamp-foreground);
+  }
+  input,
+  textarea {
+    caret-color: var(--lamp);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }

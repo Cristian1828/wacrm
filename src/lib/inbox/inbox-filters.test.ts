@@ -5,6 +5,9 @@ import {
   isAwaitingReply,
   isWindowClosing,
   parseInboxFilter,
+  sameIdSet,
+  sortUnreadFirst,
+  updateSeenUnread,
 } from "./inbox-filters";
 
 const NOW = Date.parse("2026-10-16T12:00:00Z");
@@ -91,5 +94,84 @@ describe("applyInboxFilter", () => {
     const before = list.map((c) => c.id);
     applyInboxFilter(list, "waiting", NOW);
     expect(list.map((c) => c.id)).toEqual(before);
+  });
+});
+
+describe("sortUnreadFirst", () => {
+  const list = [
+    conv("read-new", { last_message_at: ago(1) }),
+    conv("unread-old", { unread_count: 2, last_message_at: ago(500) }),
+    conv("read-old", { last_message_at: ago(300) }),
+    conv("unread-new", { unread_count: 1, last_message_at: ago(10) }),
+  ];
+  const ids = (cs: Conversation[]) => cs.map((c) => c.id);
+
+  it("puts unread first, newest first inside each group", () => {
+    expect(ids(sortUnreadFirst(list))).toEqual([
+      "unread-new",
+      "unread-old",
+      "read-new",
+      "read-old",
+    ]);
+  });
+
+  it("does not mutate its input", () => {
+    const copy = [...list];
+    sortUnreadFirst(list);
+    expect(list).toEqual(copy);
+  });
+
+  it("keeps the opened conversation in the unread group after its count clears", () => {
+    const opened = list.map((c) =>
+      c.id === "unread-new" ? { ...c, unread_count: 0 } : c,
+    );
+    expect(ids(sortUnreadFirst(opened, { keepUnreadId: "unread-new" }))[0]).toBe("unread-new");
+    expect(ids(sortUnreadFirst(opened))[0]).toBe("unread-old");
+  });
+
+  it("only partitions when preserveOrder is set", () => {
+    const waiting = [
+      conv("a", { last_message_at: ago(1) }),
+      conv("b", { unread_count: 1, last_message_at: ago(900) }),
+      conv("c", { unread_count: 1, last_message_at: ago(5) }),
+    ];
+    expect(ids(sortUnreadFirst(waiting, { preserveOrder: true }))).toEqual(["b", "c", "a"]);
+  });
+
+  it("treats missing timestamps as oldest", () => {
+    const l = [conv("x"), conv("y", { last_message_at: ago(3) })];
+    expect(ids(sortUnreadFirst(l))).toEqual(["y", "x"]);
+  });
+});
+
+describe("updateSeenUnread", () => {
+  const unreadA = conv("a", { unread_count: 2 });
+  const readB = conv("b");
+
+  it("collects the chats that are unread now", () => {
+    expect([...updateSeenUnread([unreadA, readB], new Set(), null)]).toEqual(["a"]);
+  });
+
+  it("keeps the open chat after opening clears its unread count", () => {
+    const seen = updateSeenUnread([unreadA, readB], new Set(), null);
+    const afterOpen = [{ ...unreadA, unread_count: 0 }, readB];
+    expect([...updateSeenUnread(afterOpen, seen, "a")]).toEqual(["a"]);
+  });
+
+  it("forgets the chat once another chat is open", () => {
+    const seen = new Set(["a"]);
+    const afterOpen = [{ ...unreadA, unread_count: 0 }, readB];
+    expect(updateSeenUnread(afterOpen, seen, "b").size).toBe(0);
+    expect(updateSeenUnread(afterOpen, seen, null).size).toBe(0);
+  });
+
+  it("does not start tracking a chat that was never unread", () => {
+    expect(updateSeenUnread([readB], new Set(), "b").size).toBe(0);
+  });
+
+  it("compares id sets by content", () => {
+    expect(sameIdSet(new Set(["a", "b"]), new Set(["b", "a"]))).toBe(true);
+    expect(sameIdSet(new Set(["a"]), new Set(["b"]))).toBe(false);
+    expect(sameIdSet(new Set(["a"]), new Set(["a", "b"]))).toBe(false);
   });
 });

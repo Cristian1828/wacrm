@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { useUnreadCounts } from "@/hooks/use-unread-counts";
 import { LogOut, Menu, Settings as SettingsIcon, User } from "lucide-react";
 import {
   Avatar,
@@ -49,6 +50,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   const t = useTranslations("Header");
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
+  const { conversations: waiting } = useUnreadCounts();
   const titleKey = getPageTitleKey(pathname);
 
   const initial =
@@ -57,20 +59,25 @@ export function Header({ onOpenSidebar }: HeaderProps) {
     "U";
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 lg:px-6">
+    <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 lg:px-6 max-lg:[html[data-thread-open]_&]:hidden">
       <div className="flex min-w-0 items-center gap-2">
         {/* Hamburger — mobile only. 44×44 hit target per Apple HIG. */}
         <button
           type="button"
           onClick={onOpenSidebar}
           aria-label={t("openMenu")}
-          className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
+          className="flex h-11 w-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:hidden"
         >
           <Menu className="h-5 w-5" />
         </button>
         <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
           {t(titleKey as string)}
         </h1>
+        {pathname.startsWith("/inbox") && waiting > 0 && (
+          <span className="tabular inline-flex h-7 shrink-0 items-center whitespace-nowrap rounded-md bg-lamp px-2 font-display text-[15px] font-bold uppercase tracking-wide text-lamp-foreground">
+            {t("waiting", { count: waiting })}
+          </span>
+        )}
       </div>
 
       <div className="flex items-center gap-1 sm:gap-2">

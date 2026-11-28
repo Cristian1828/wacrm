@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T21:49:43.880939+00:00",
+  "title": "Design System: wacrm — Tablero de Salidas",
+  "extensions": {
+    "colorMeta": {
+      "lamp": {
+        "role": "primary",
+        "displayName": "Lamp",
+        "canonical": "oklch(0.82 0.17 78)",
+        "tonalRamp": [
+          "oklch(0.25 0.05 78)",
+          "oklch(0.35 0.08 78)",
+          "oklch(0.45 0.11 76)",
+          "oklch(0.55 0.13 74)",
+          "oklch(0.68 0.16 76)",
+          "oklch(0.82 0.17 78)",
+          "oklch(0.89 0.12 82)",
+          "oklch(0.95 0.06 85)"
+        ]
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Flap Plate",
+        "canonical": "oklch(0.1 0.003 250)",
+        "tonalRamp": [
+          "oklch(0.1 0.003 250)",
+          "oklch(0.15 0.004 250)",
+          "oklch(0.2 0.005 250)",
+          "oklch(0.28 0.006 250)",
+          "oklch(0.4 0.007 250)",
+          "oklch(0.55 0.008 250)",
+          "oklch(0.75 0.008 250)",
+          "oklch(0.96 0.005 85)"
+        ]
+      },
+      "day-ground": {
+        "role": "neutral",
+        "displayName": "Daylight Steel-Paper",
+        "canonical": "oklch(0.955 0.006 90)",
+        "tonalRamp": [
+          "oklch(0.19 0.008 85)",
+          "oklch(0.32 0.01 85)",
+          "oklch(0.45 0.012 85)",
+          "oklch(0.6 0.012 88)",
+          "oklch(0.75 0.01 90)",
+          "oklch(0.86 0.01 90)",
+          "oklch(0.93 0.008 90)",
+          "oklch(0.985 0.004 90)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Board Display",
+        "purpose": "Contact names, counters and tab labels in capitals."
+      },
+      "plate": {
+        "displayName": "Flap Plate",
+        "purpose": "One wait-time character per cell, tabular."
+      },
+      "body": {
+        "displayName": "Reading",
+        "purpose": "Messages, previews and inputs."
+      },
+      "section-label": {
+        "displayName": "Section Label",
+        "purpose": "SIN LEER / LEÍDOS separators."
+      }
+    },
+    "shadows": [
+      {
+        "name": "lamp-ring",
+        "value": "0 0 0 2px oklch(0.82 0.17 78 / 0.35)",
+        "purpose": "The lit bulb on an unread row. The only glow in the system."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "State changes (hover, active chip) stay under 200ms."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Conversation Row (unread)",
+      "kind": "custom",
+      "refersTo": "conversation-row-unread",
+      "description": "A waiting chat: lit lamp, name, preview, amber plates and counter.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-lamp\"></span><div class=\"ds-avatar\">C</div><div style=\"flex:1\"><div class=\"ds-name\">Carlos Mendoza</div><div class=\"ds-msg\">Hola, ya pagué por Yape</div></div><div><span class=\"ds-plates\"><span class=\"ds-plate\">4</span><span class=\"ds-plate\">m</span></span><span class=\"ds-count\">3</span></div></div>",
+      "css": ".ds-row{display:flex;align-items:center;gap:12px;min-height:76px;padding:10px 12px;border-bottom:1px solid oklch(0.32 0.006 250);background:oklch(0.82 0.17 78 / 0.1);color:oklch(0.955 0.008 85);font-family:Inter,system-ui,sans-serif}.ds-lamp{width:10px;height:10px;border-radius:50%;background:oklch(0.82 0.17 78);box-shadow:0 0 0 2px oklch(0.82 0.17 78 / .35)}.ds-avatar{width:44px;height:44px;border-radius:8px;background:oklch(0.24 0.005 250);display:flex;align-items:center;justify-content:center;font:600 20px 'Barlow Condensed',sans-serif}.ds-name{font:600 18px/1.15 'Barlow Condensed',sans-serif;letter-spacing:.025em;text-transform:uppercase}.ds-msg{font-size:13px;font-weight:500;margin-top:2px}.ds-count{margin-left:8px;min-width:24px;height:24px;border-radius:6px;background:oklch(0.82 0.17 78);color:oklch(0.17 0.02 78);font:700 15px 'Barlow Condensed',sans-serif;display:inline-flex;align-items:center;justify-content:center}.ds-plates{display:inline-flex;gap:2px}.ds-plate{position:relative;display:flex;align-items:center;justify-content:center;min-width:17px;height:24px;padding:0 3px;border:1px solid oklch(0.34 0.006 250);border-radius:3px;background:oklch(0.1 0.003 250);color:oklch(0.82 0.17 78);font:600 15px/1 'Barlow Condensed','Arial Narrow',sans-serif;font-variant-numeric:tabular-nums}.ds-plate:after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.6)}"
+    },
+    {
+      "name": "Flap Plates",
+      "kind": "custom",
+      "refersTo": "flap-plate",
+      "description": "A wait time, one character per black plate.",
+      "html": "<span class=\"ds-plates\"><span class=\"ds-plate\">1</span><span class=\"ds-plate\">h</span></span>",
+      "css": ".ds-plates{display:inline-flex;gap:2px}.ds-plate{position:relative;display:flex;align-items:center;justify-content:center;min-width:17px;height:24px;padding:0 3px;border:1px solid oklch(0.34 0.006 250);border-radius:3px;background:oklch(0.1 0.003 250);color:oklch(0.82 0.17 78);font:600 15px/1 'Barlow Condensed','Arial Narrow',sans-serif;font-variant-numeric:tabular-nums}.ds-plate:after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(0,0,0,.6)}"
+    },
+    {
+      "name": "Filter Chip (active)",
+      "kind": "chip",
+      "refersTo": "filter-chip-active",
+      "description": "Status filters in one scrolling row; the active one is lamp-filled.",
+      "html": "<button class=\"ds-chip on\">Sin leer</button> <button class=\"ds-chip\">Todas</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:6px;border:1px solid oklch(0.32 0.006 250);background:oklch(0.215 0.005 250);color:oklch(0.72 0.01 85);font:500 13px Inter,sans-serif}.ds-chip.on{background:oklch(0.82 0.17 78);border-color:oklch(0.82 0.17 78);color:oklch(0.17 0.02 78)}.ds-chip:hover{color:oklch(0.955 0.008 85)}.ds-chip:focus-visible{outline:2px solid oklch(0.82 0.17 78);outline-offset:2px}"
+    },
+    {
+      "name": "Agent Bubble",
+      "kind": "card",
+      "refersTo": "agent-bubble",
+      "description": "The owner's own message: a black plate, never amber.",
+      "html": "<div class=\"ds-bubble\">Recibido, un momento por favor. <a href=\"#\">enlace</a></div>",
+      "css": ".ds-bubble{max-width:280px;padding:8px 12px;border:1px solid oklch(0.34 0.006 250);border-radius:16px 16px 6px 16px;background:oklch(0.1 0.003 250);color:oklch(0.96 0.005 85);font:14px/1.45 Inter,sans-serif}.ds-bubble a{color:oklch(0.82 0.17 78)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The departure board",
+    "overview": "wacrm is one person's WhatsApp inbox, read in short glances on a phone. It behaves like a station departure board: rows are live entities ranked by who is waiting, columns never move, and only what needs attention lights up.",
+    "keyCharacteristics": [
+      "Unread first and lit",
+      "Amber means someone is waiting, nothing else",
+      "Sent messages are black plates",
+      "Phone first: 76px rows, 40-44px targets",
+      "Tabular numerals wherever a number changes"
+    ],
+    "rules": [
+      {
+        "name": "The Lamp Rule",
+        "body": "Amber appears only where a person is waiting or something is selected. Never decorative, never on outgoing messages.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same-Object Rule",
+        "body": "Light and dark share structure, plates and lamp; only ground and text swap.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Any number that changes uses tabular figures so columns do not jitter.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Keep unread conversations first, in every filter except the two urgency-ranked ones.",
+      "Use bg-lamp / text-lamp-foreground for fills and text-primary for amber text on light grounds.",
+      "Keep the opened chat in the unread group while it stays open.",
+      "Test every change at 390px and in both modes."
+    ],
+    "donts": [
+      "Don't use amber for decoration or outgoing bubbles.",
+      "Don't add shadows or gradients; depth is tonal.",
+      "Don't use dark: utilities for new work; use tokens.",
+      "Don't put a side-stripe on rows; the lamp dot carries the state."
+    ]
+  }
+}
